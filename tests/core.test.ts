@@ -11,6 +11,7 @@ import {
 } from "../src/math.ts";
 import { lessons, sources } from "../src/content.ts";
 import { tokenBytes } from "../src/tokenBytes.ts";
+import { tokenPage, tokenPreview } from "../src/tokenPage.ts";
 import { Tiktoken } from "js-tiktoken/lite";
 import cl100k from "js-tiktoken/ranks/cl100k_base";
 import o200k from "js-tiktoken/ranks/o200k_base";
@@ -78,6 +79,24 @@ test("both real encodings preserve Czech, emoji, whitespace and literal special 
       .length,
     19,
   );
+});
+
+test("token pages preserve positions even when token IDs repeat", () => {
+  assert.deepEqual(tokenPage([], 0), []);
+  const ids = [...Array<number>(40).fill(47), 969, 47];
+  assert.equal(tokenPage(ids, 19).length, 20);
+  assert.deepEqual(tokenPage(ids, 20)[0], { id: 47, index: 20 });
+  assert.deepEqual(tokenPage(ids, 41), [
+    { id: 969, index: 40 },
+    { id: 47, index: 41 },
+  ]);
+});
+
+test("token previews show tabs and distinguish whitespace runs from mixed text", () => {
+  assert.equal(tokenPreview("\t"), "⇥");
+  assert.equal(tokenPreview(" ".repeat(128)), "␣ × 128");
+  assert.equal(tokenPreview("  \t\n"), "␣␣⇥↵");
+  assert.equal(tokenPreview("  hello"), "␣␣hello");
 });
 
 test("every chapter has both languages and valid source links", () => {

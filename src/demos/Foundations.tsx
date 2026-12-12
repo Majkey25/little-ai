@@ -17,6 +17,7 @@ import {
   type Weights,
 } from "../math";
 import { useTokens } from "../useTokens";
+import { tokenPage, tokenPreview } from "../tokenPage";
 import type { Encoding } from "../tokenizer.worker";
 
 export function AIDemo({ lang, step }: DemoProps) {
@@ -631,6 +632,7 @@ export function TokensDemo({ lang, step }: DemoProps) {
   const bytes = new TextEncoder().encode(input);
   const countUnavailable = loading || !result || Boolean(result.error);
   const inspected = selected ?? 0;
+  const page = tokenPage(result?.ids ?? [], inspected);
   const editor = (
     <label className="grow">
       {text(l("Try some text", "Zkus vlastní text"), lang)}
@@ -694,12 +696,21 @@ export function TokensDemo({ lang, step }: DemoProps) {
       {countUnavailable ? "—" : result?.ids.length}
     </strong>
   );
+  const countStatus = (
+    <span role="status">
+      {loading || !result ? (
+        text(l("Loading the tokenizer…", "Načítám tokenizer…"), lang)
+      ) : (
+        <>{text(l("Tokens", "Tokeny"), lang)}: {tokenCount}</>
+      )}
+    </span>
+  );
   return (
     <div
       className={`demo foundations-story foundations-tokens story-beat-${step}`}
     >
-      <div className="story-visual token-story-stage">
-        {step === 0 ? (
+      {step === 0 && (
+        <div className="story-visual token-story-stage">
           <div className="token-text-stage">
             {editor}
             <div className="token-byte-preview">
@@ -707,6 +718,7 @@ export function TokensDemo({ lang, step }: DemoProps) {
                 {text(l("UTF-8 bytes", "Bajty UTF-8"), lang)}:{" "}
                 <strong>{bytes.length}</strong>
               </span>
+              {countStatus}
               <code
                 aria-label={text(
                   l("First 12 UTF-8 bytes", "Prvních 12 bajtů UTF-8"),
@@ -720,81 +732,13 @@ export function TokensDemo({ lang, step }: DemoProps) {
               </code>
             </div>
           </div>
-        ) : !countUnavailable && result ? (
-          <>
-            {step === 2 && result.ids[inspected] !== undefined && (
-              <div className="byte-inspector token-inspector-stage">
-                <span className={`token color-${inspected % 4}`}>
-                  <span>
-                    {result.pieces[inspected]
-                      .replaceAll(" ", "␣")
-                      .replaceAll("\n", "↵") || "∅"}
-                  </span>
-                </span>
-                <strong>#{result.ids[inspected]}</strong>
-                <code>UTF-8 hex: {result.bytes[inspected]}</code>
-              </div>
-            )}
-            <div className="token-list">
-              {result.ids.map((id, i) => (
-                <button
-                  key={i}
-                  className={`token color-${i % 4} ${inspected === i ? "selected" : ""}`}
-                  aria-pressed={inspected === i}
-                  title={text(l("Inspect bytes", "Prohlédni bajty"), lang)}
-                  onClick={() => setSelected(i)}
-                >
-                  <span>
-                    {result.pieces[i]
-                      .replaceAll(" ", "␣")
-                      .replaceAll("\n", "↵") || "∅"}
-                  </span>
-                  {step === 2 && <small>{id}</small>}
-                </button>
-              ))}
-            </div>
-            {result.ids.length === 0 && (
-              <p>
-                {text(
-                  l("Empty text has 0 tokens.", "Prázdný text má 0 tokenů."),
-                  lang,
-                )}
-              </p>
-            )}
-            <span className="token-count-readout">
-              {text(l("Tokens", "Tokeny"), lang)}: {tokenCount}
-            </span>
-            <Note>
-              {text(
-                l(
-                  "␣ is a space. � can preview part of a UTF-8 character.",
-                  "␣ je mezera. � může zobrazovat část UTF-8 znaku.",
-                ),
-                lang,
-              )}
-            </Note>
-          </>
-        ) : null}
-      </div>
-      {loading || !result ? (
-        <div className="loading" role="status">
-          {text(l("Loading the tokenizer…", "Načítám tokenizer…"), lang)}
         </div>
-      ) : result?.error ? (
-        <p role="alert">
-          {text(
-            l(
-              "Token counting failed. Reload to try again.",
-              "Počítání tokenů selhalo. Obnov stránku a zkus to znovu.",
-            ),
-            lang,
-          )}
-        </p>
-      ) : null}
-      <div className="story-controls">
-        {step === 0 && presets}
-        {step === 1 && encodingControl}
-      </div>
+      )}
+      {step < 2 && (
+        <div className="story-controls">
+          {step === 0 ? presets : encodingControl}
+        </div>
+      )}
       <Flow
         labels={[
           text(l("Text", "Text"), lang),
@@ -848,6 +792,83 @@ export function TokensDemo({ lang, step }: DemoProps) {
           )}
         </Note>
       </details>
+      {result?.error && (
+        <p role="alert">
+          {text(
+            l(
+              "Token counting failed. Reload to try again.",
+              "Počítání tokenů selhalo. Obnov stránku a zkus to znovu.",
+            ),
+            lang,
+          )}
+        </p>
+      )}
+      {step !== 0 && (
+        <div className="story-visual token-story-stage">
+          <div className="token-count-readout">{countStatus}</div>
+          {!countUnavailable && result && (
+            <>
+              {page.length < result.ids.length && (
+                <Slider
+                  label={text(l("Token position", "Pořadí tokenu"), lang)}
+                  value={inspected + 1}
+                  min={1}
+                  max={result.ids.length}
+                  step={1}
+                  suffix={` / ${result.ids.length}`}
+                  onChange={(position) => setSelected(position - 1)}
+                />
+              )}
+              {step === 2 && result.ids[inspected] !== undefined && (
+                <div
+                  className="byte-inspector token-inspector-stage"
+                  role="status"
+                  aria-atomic="true"
+                >
+                  <span className={`token color-${inspected % 4}`}>
+                    <span>{tokenPreview(result.pieces[inspected])}</span>
+                  </span>
+                  <strong>#{result.ids[inspected]}</strong>
+                  <code key={inspected}>UTF-8 hex: {result.bytes[inspected]}</code>
+                </div>
+              )}
+              <div className="token-list">
+                {page.map(({ id, index: i }) => (
+                  <button
+                    key={i}
+                    className={`token color-${i % 4} ${inspected === i ? "selected" : ""}`}
+                    aria-pressed={inspected === i}
+                    title={text(l("Inspect bytes", "Prohlédni bajty"), lang)}
+                    onClick={() => setSelected(i)}
+                  >
+                    <span>{tokenPreview(result.pieces[i])}</span>
+                    {step === 2 && <small>{id}</small>}
+                  </button>
+                ))}
+              </div>
+              {result.ids.length === 0 && (
+                <p>
+                  {text(
+                    l("Empty text has 0 tokens.", "Prázdný text má 0 tokenů."),
+                    lang,
+                  )}
+                </p>
+              )}
+              <Note>
+                {input.includes("\t") &&
+                  text(l("⇥ is a tab. ", "⇥ je tabulátor. "), lang)}
+                {text(
+                  l(
+                    "␣ is a space. � can preview part of a UTF-8 character.",
+                    "␣ je mezera. � může zobrazovat část UTF-8 znaku.",
+                  ),
+                  lang,
+                )}
+              </Note>
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -58,27 +58,71 @@ export function Lesson({
   }, [active, step, last]);
   return (
     <article className="lesson-page">
-      <h1 className="lesson-title">
-        <span className={`chapter-icon color-${lesson.group}`}>
-          <Icon name={lesson.id} />
-        </span>
-        {text(lesson.name, lang)}
-      </h1>
-      <div
-        className="lesson-stage"
-        onPointerDown={pause}
-        onFocusCapture={pause}
-        onClick={pause}
-        onInput={pause}
-        onKeyDown={(event) => {
-          if (event.key !== "Tab") pause();
-        }}
-      >
-        <Demo id={lesson.id} lang={lang} step={step} motion={motion && visible} onReady={setReady} />
-      </div>
-      <p className="scene-caption" aria-live={active ? "off" : "polite"}>
-        <span key={step}>{text(lesson.scenes[step].body, lang)}</span>
-      </p>
+      <header className="lesson-heading">
+        <h1 className="lesson-title">
+          <span className={`chapter-icon color-${lesson.group}`}>
+            <Icon name={lesson.id} />
+          </span>
+          {text(lesson.name, lang)}
+        </h1>
+        <nav
+          className="lesson-nav"
+          aria-label={text(l("Chapter navigation", "Navigace kapitol"), lang)}
+        >
+          <a className="secondary" href={`#/${previous ?? "chapters"}`}>
+            <Arrow back />
+            {text(
+              previous
+                ? l("Previous chapter", "Předchozí kapitola")
+                : l("All chapters", "Všechny kapitoly"),
+              lang,
+            )}
+          </a>
+          <a className="primary" href={`#/${next ?? "chapters"}`}>
+            {text(
+              next
+                ? l("Next chapter", "Další kapitola")
+                : l("All chapters", "Všechny kapitoly"),
+              lang,
+            )}
+            <Arrow />
+          </a>
+        </nav>
+      </header>
+      <details className="lesson-details" onToggle={pause} onFocusCapture={pause}>
+        <summary>
+          <Icon name="sources" />
+          {text(l("Details & sources", "Podrobnosti a zdroje"), lang)}
+        </summary>
+        <p className="detail-lead">{text(lesson.intro, lang)}</p>
+        <div className="detail-content">
+          {lesson.details.map((detail) => (
+            <section key={detail.title.en}>
+              <h3>{text(detail.title, lang)}</h3>
+              <p>{text(detail.body, lang)}</p>
+            </section>
+          ))}
+          <section>
+            <h3>{text(l("Key idea", "Hlavní myšlenka"), lang)}</h3>
+            <p>{text(lesson.takeaway, lang)}</p>
+          </section>
+        </div>
+        <div className="lesson-sources">
+          <span>{text(l("Sources", "Zdroje"), lang)}</span>
+          {sources
+            .filter((source) => lesson.sources.includes(source.id))
+            .map((source) => (
+              <a
+                key={source.id}
+                href={source.url}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {source.title}
+              </a>
+            ))}
+        </div>
+      </details>
       <div className="transport">
         <div className="transport-buttons">
           <button
@@ -148,63 +192,21 @@ export function Lesson({
           ))}
         </div>
       </div>
-      <details className="lesson-details" onToggle={pause} onFocusCapture={pause}>
-        <summary>
-          <Icon name="sources" />
-          {text(l("Details & sources", "Podrobnosti a zdroje"), lang)}
-        </summary>
-        <p className="detail-lead">{text(lesson.intro, lang)}</p>
-        <div className="detail-content">
-          {lesson.details.map((detail) => (
-            <section key={detail.title.en}>
-              <h3>{text(detail.title, lang)}</h3>
-              <p>{text(detail.body, lang)}</p>
-            </section>
-          ))}
-          <section>
-            <h3>{text(l("Key idea", "Hlavní myšlenka"), lang)}</h3>
-            <p>{text(lesson.takeaway, lang)}</p>
-          </section>
-        </div>
-        <div className="lesson-sources">
-          <span>{text(l("Sources", "Zdroje"), lang)}</span>
-          {sources
-            .filter((source) => lesson.sources.includes(source.id))
-            .map((source) => (
-              <a
-                key={source.id}
-                href={source.url}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {source.title}
-              </a>
-            ))}
-        </div>
-      </details>
-      <nav
-        className="lesson-footer"
-        aria-label={text(l("Chapter navigation", "Navigace kapitol"), lang)}
+      <p className="scene-caption" aria-live={active ? "off" : "polite"}>
+        <span key={step}>{text(lesson.scenes[step].body, lang)}</span>
+      </p>
+      <div
+        className="lesson-stage"
+        onPointerDown={pause}
+        onFocusCapture={pause}
+        onClick={pause}
+        onInput={pause}
+        onKeyDown={(event) => {
+          if (event.key !== "Tab") pause();
+        }}
       >
-        <a className="secondary" href={`#/${previous ?? "chapters"}`}>
-          <Arrow back />
-          {text(
-            previous
-              ? l("Previous chapter", "Předchozí kapitola")
-              : l("All chapters", "Všechny kapitoly"),
-            lang,
-          )}
-        </a>
-        <a className="primary" href={`#/${next ?? "chapters"}`}>
-          {text(
-            next
-              ? l("Next chapter", "Další kapitola")
-              : l("All chapters", "Všechny kapitoly"),
-            lang,
-          )}
-          <Arrow />
-        </a>
-      </nav>
+        <Demo id={lesson.id} lang={lang} step={step} motion={motion && visible} onReady={setReady} />
+      </div>
     </article>
   );
 }
