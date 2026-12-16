@@ -26,6 +26,21 @@ A colorful, interactive guide to AI, in English by default with a complete Czech
 
 The glossary and source library connect the explanations to textbooks, research papers and official documentation, including OpenAI and DORA. The linked engineering post is presented as commentary. Explanations are original summaries, not reproduced book chapters. Research checked 11 October 2026.
 
+## Try the same text with two encodings
+
+In the tokenizer chapter, enter `čaj ☕` and switch between `cl100k_base` and `o200k_base`. Compare the ID sequence, then inspect the bytes. A token boundary can fall inside a character.
+
+```mermaid
+flowchart TD
+    Input["Text and encoding"] --> Worker["Browser worker"]
+    Worker --> Tables["Load the selected BPE tables"]
+    Tables --> IDs["Token IDs"]
+    IDs --> Bytes["Bytes for each token"]
+    Bytes --> Text["Read the whole UTF-8 sequence"]
+```
+
+[The worker](src/tokenizer.worker.ts) keeps tokenization off the main thread. [The tokenizer](src/tokenizer.ts) uses the selected vocabulary. Compare IDs only within the same vocabulary and use the full byte sequence to check the text.
+
 ## Accuracy boundaries
 
 - Token counts use `js-tiktoken`, a JavaScript port of OpenAI tiktoken, with `cl100k_base` and `o200k_base`. They count the displayed plain text. Actual API usage also includes model-specific message structure, tools and other inputs; hidden reasoning tokens can consume context and output budgets. The plain-text counter does not measure those.
