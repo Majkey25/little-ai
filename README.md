@@ -84,6 +84,10 @@ The output is portable static files: hash routes and relative asset paths suppor
 
 Cache policy belongs to the host configuration: mutable HTML should revalidate, while fingerprinted assets can use long-lived immutable caching. These files do not set custom GitHub Pages cache headers or add a Cloudflare configuration.
 
+## Contributing
+
+Anyone can contribute. See [Contributing](CONTRIBUTING.md) for the fork-and-PR process and how to check your change.
+
 ## Credits
 
 Inspired visually by the [Awwwards animation gallery](https://www.awwwards.com/websites/animation/) and educationally by [Transformer Explainer](https://poloclub.github.io/transformer-explainer/). Little Clip Factory openly acknowledges [Universal Paperclips](https://www.decisionproblem.com/paperclips/) by Frank Lantz; its code, text and artwork are original.
