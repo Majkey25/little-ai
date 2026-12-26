@@ -5,7 +5,7 @@ import o200k from "js-tiktoken/ranks/o200k_base";
 import { tokenBytes } from "../src/tokenBytes.ts";
 import { tokenize } from "../src/tokenizer.ts";
 
-test("packed bytes preserve every real rank in both encodings", () => {
+test("indexed bytes preserve every real rank in both encodings", () => {
   for (const [ranks, expectedCount] of [
     [cl100k, 100256],
     [o200k, 199998],
@@ -22,6 +22,8 @@ test("packed bytes preserve every real rank in both encodings", () => {
       }
     }
     assert.equal(count, expectedCount);
+    // A long session can evict early tokens. They must still decode exactly.
+    assert.deepEqual(bytes.get(0), Uint8Array.of(33));
     for (const id of [
       -1,
       -0.5,

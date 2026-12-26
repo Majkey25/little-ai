@@ -4,6 +4,9 @@ export type TokenBytes = {
   get(id: number): Uint8Array | undefined;
 };
 
+// Keep common tokens across edits without retaining a byte array for the whole vocabulary.
+const MAX_CACHED_TOKENS = 4096;
+
 // Index where each Base64 token starts, then decode only the requested IDs.
 export function tokenBytes(ranks: TiktokenBPE): TokenBytes {
   const text = ranks.bpe_ranks;
@@ -32,6 +35,7 @@ export function tokenBytes(ranks: TiktokenBPE): TokenBytes {
       }
       const binary = atob(text.slice(start, end));
       const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+      if (decoded.size >= MAX_CACHED_TOKENS) decoded.clear();
       decoded.set(id, bytes);
       return bytes;
     },
