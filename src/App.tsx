@@ -53,10 +53,11 @@ export default function App() {
   };
   onSettled(() => {
     const update = () => {
+      // Restore the menu trigger before the new route moves focus to main.
+      setMenu(false);
       setRoute(routeFromHash());
       const supplied = new URLSearchParams(window.location.search).get("lang");
       if (supplied === "cs" || supplied === "en") setLang(supplied);
-      setMenu(false);
       window.scrollTo(0, 0);
     };
     window.addEventListener("hashchange", update);

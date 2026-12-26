@@ -1,4 +1,4 @@
-import { createMemo, createSignal } from "solid-js";
+import { For, createMemo, createSignal, untrack } from "solid-js";
 import { l, text } from "../content";
 import { Arrow, Note, type DemoProps } from "../components";
 import { documents, retrieve, queryVectors } from "../math";
@@ -12,6 +12,49 @@ export function RetrievalDemo(props: DemoProps) {
   const collection = createMemo(() => documents.filter((d) => includeCzechia() || d.id !== "cz"));
   const selected = () => results()[0];
   const supported = () => selected()?.country === country();
+  const rankedDocuments = (details: boolean) => (
+    <div class="retrieved-documents">
+      <For
+        each={results()}
+        keyed={(d) => d.id}
+        fallback={
+          <div class="empty-state">
+            {text(
+              details
+                ? l(
+                    "No matching source. A useful system says evidence is missing.",
+                    "Žádný odpovídající zdroj. Užitečný systém oznámí chybějící podklad.",
+                  )
+                : l("No matching source.", "Žádný odpovídající zdroj."),
+              props.lang,
+            )}
+          </div>
+        }
+      >
+        {(d, i) => (
+          <div class={`document ${i() === 0 ? "top-document" : ""}`}>
+            <div class="document-heading">
+              <span>
+                #{i() + 1} · {details ? d().origin : d().capital[props.lang] || text(l("Recipe", "Recept"), props.lang)}
+              </span>
+              <strong>{d().score.toFixed(4)}</strong>
+            </div>
+            {details && (
+              <>
+                <p>{d()[props.lang]}</p>
+                <code>
+                  [{d().vector.join(", ")}] · country={d().country || "∅"}
+                </code>
+              </>
+            )}
+            <div class="document-score">
+              <span style={{ width: `${Math.max(0, d().score) * 100}%` }} />
+            </div>
+          </div>
+        )}
+      </For>
+    </div>
+  );
   const sourceControl = () => (
     <label class="check">
       <input
@@ -57,19 +100,7 @@ export function RetrievalDemo(props: DemoProps) {
             <div class="question-bubble">
               {text(l("Question vector", "Vektor otázky"), props.lang)} · {country()}
             </div>
-            <div class="retrieved-documents">
-              {results().length ? results().map((d, i) => (
-                <div class={`document ${i === 0 ? "top-document" : ""}`}>
-                  <div class="document-heading">
-                    <span>#{i + 1} · {d.capital[props.lang] || text(l("Recipe", "Recept"), props.lang)}</span>
-                    <strong>{d.score.toFixed(4)}</strong>
-                  </div>
-                  <div class="document-score">
-                    <span style={{ width: `${Math.max(0, d.score) * 100}%` }} />
-                  </div>
-                </div>
-              )) : <div class="empty-state">{text(l("No matching source.", "Žádný odpovídající zdroj."), props.lang)}</div>}
-            </div>
+            {rankedDocuments(false)}
           </div>
         ) : (
           <div class="hallucination-flow evidence-stage">
@@ -110,39 +141,7 @@ export function RetrievalDemo(props: DemoProps) {
           {props.step < 2 && filterControl()}
         </div>
         <code class="formula">q = [{query().join(", ")}]</code>
-        <div class="retrieved-documents">
-          {results().length ? (
-            results().map((d, i) => (
-              <div
-                class={`document ${i === 0 ? "top-document" : ""}`}
-              >
-                <div class="document-heading">
-                  <span>
-                    #{i + 1} · {d.origin}
-                  </span>
-                  <strong>{d.score.toFixed(4)}</strong>
-                </div>
-                <p>{d[props.lang]}</p>
-                <code>
-                  [{d.vector.join(", ")}] · country={d.country || "∅"}
-                </code>
-                <div class="document-score">
-                  <span style={{ width: `${Math.max(0, d.score) * 100}%` }} />
-                </div>
-              </div>
-            ))
-          ) : (
-            <div class="empty-state">
-              {text(
-                l(
-                  "No matching source. A useful system says evidence is missing.",
-                  "Žádný odpovídající zdroj. Užitečný systém oznámí chybějící podklad.",
-                ),
-                props.lang,
-              )}
-            </div>
-          )}
-        </div>
+        {rankedDocuments(true)}
         <Note>
           {text(l(
             "Fictional files, metadata and hand-made 3D vectors. The cosine scores measure similarity, not answer confidence. The app passes selected evidence into context; this does not change learned weights.",
@@ -378,11 +377,12 @@ export function ToolsDemo(props: DemoProps) {
         )}
       </div>
       <div class="story-controls calculator-input">
+        {/* Rewriting a number input during editing clears partial values like "-" and "1e". */}
         <label>
           A
           <input
             type="number"
-            value={a()}
+            value={untrack(a)}
             onInput={(e) => {
               if (e.currentTarget.value === a()) return;
               setA(e.currentTarget.value);
@@ -409,7 +409,7 @@ export function ToolsDemo(props: DemoProps) {
           B
           <input
             type="number"
-            value={b()}
+            value={untrack(b)}
             onInput={(e) => {
               if (e.currentTarget.value === b()) return;
               setB(e.currentTarget.value);

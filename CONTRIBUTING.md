@@ -62,6 +62,14 @@ Check a revised lesson in English and Czech. Use a deterministic input for the i
 
 24. **Tests, build, and publication:** Run `npm test` and `npm run build` before claiming readiness. The existing Pages workflow tests, builds, uploads `dist`, and deploys on pushes to `main`.
 
+## Browser regression checks
+
+Run these checks in the built guide. They depend on native number editing, CSS transitions and focus.
+
+1. In `#/tools`, select all of A and type `-5` one key at a time. Repeat with `1e3` in B. Execute multiplication and check for `-5000`. Change A to `1e-3` and check for `1`. Pasting a complete value skips the intermediate input states.
+2. With motion enabled, change Breadth in Agents scene 2 and move Autonomy across 40 in scene 3. Check that the bars and active step transition smoothly. In scene 2 of Attention, Embeddings and Retrieval, change the selected position, x coordinate and country respectively. Expand the details to check that the scores animate even when rows change order. Repeat with motion off and check for immediate updates.
+3. Navigate between two chapters, open Chapters and use browser Back. Check that focus moves to `#main`. Reopen Chapters and press Escape. Focus should return to the Chapters button.
+
 ## What to put in the PR
 
 Submit one reviewable change. Explain the problem, link the issue if there is one, and describe the observed result before and after the change. List commands or manual steps and their results, not just “tested.” Name anything you could not verify. Do not mix in unrelated refactors or generated files.

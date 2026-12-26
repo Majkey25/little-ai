@@ -63,7 +63,7 @@ export function AgentsDemo(props: DemoProps) {
           <div class="story-stage capability-stage">
             <div class="capability-map">
             {roles.map((role, i) => {
-              const score = i === 0 ? skill() : (skill() * breadth()) / 100;
+              const score = () => i === 0 ? skill() : (skill() * breadth()) / 100;
               return (
                 <div>
                   <span>{text(role, props.lang)}</span>
@@ -73,11 +73,11 @@ export function AgentsDemo(props: DemoProps) {
                     aria-label={`${text(role, props.lang)}: ${text(l("Illustrative score", "Ilustrační skóre"), props.lang)}`}
                     aria-valuemin={0}
                     aria-valuemax={100}
-                    aria-valuenow={score}
+                    aria-valuenow={score()}
                   >
                     <i
                       style={{
-                        width: `${score}%`,
+                        width: `${score()}%`,
                         background: ["#7273ed", "#75bd9c", "#e79c77", "#d5b549"][
                           i
                         ],

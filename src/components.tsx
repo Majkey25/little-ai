@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { createMemo } from "solid-js";
+import { For, createMemo } from "solid-js";
 import { text, l, type Lang } from "./content";
 
 export type DemoProps = { lang: Lang; step: number; motion?: boolean };
@@ -126,15 +126,17 @@ export function Note(props: { children: JSX.Element }) {
 export function Flow(props: { labels: string[]; active: number }) {
   return (
     <ol class="flow">
-      {props.labels.map((label, i) => (
-        <li
-          class={`flow-item ${i <= props.active ? "reached" : ""} ${i === props.active ? "current" : ""}`}
-          aria-current={i === props.active ? "step" : undefined}
-        >
-          <span class={`circle color-${i % 4}`}>{i + 1}</span>
-          <strong>{label}</strong>
-        </li>
-      ))}
+      <For each={props.labels} keyed={false}>
+        {(label, i) => (
+          <li
+            class={`flow-item ${i <= props.active ? "reached" : ""} ${i === props.active ? "current" : ""}`}
+            aria-current={i === props.active ? "step" : undefined}
+          >
+            <span class={`circle color-${i % 4}`}>{i + 1}</span>
+            <strong>{label()}</strong>
+          </li>
+        )}
+      </For>
     </ol>
   );
 }

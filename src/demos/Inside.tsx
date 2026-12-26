@@ -106,13 +106,15 @@ export function EmbeddingsDemo(props: DemoProps) {
         <summary>{text(l("Coordinates & cosine scores", "Souřadnice a kosinová skóre"), props.lang)}</summary>
         {props.step === 0 && queryControls()}
         <code class="formula">q = [{x().toFixed(2)}, {y().toFixed(2)}]<br />cos(a,b) = (a · b) / (‖a‖‖b‖)</code>
-        {ranked().map((point) => (
-          <div class="score-row">
-            <span>{text(point.name, props.lang)}</span>
-            <div class="probability-track"><i style={{ width: `${Math.max(0, point.score) * 100}%` }} /></div>
-            <strong>{point.score.toFixed(3)}</strong>
-          </div>
-        ))}
+        <For each={ranked()} keyed={(point) => point.name.en}>
+          {(point) => (
+            <div class="score-row">
+              <span>{text(point().name, props.lang)}</span>
+              <div class="probability-track"><i style={{ width: `${Math.max(0, point().score) * 100}%` }} /></div>
+              <strong>{point().score.toFixed(3)}</strong>
+            </div>
+          )}
+        </For>
       </details>
     </div>
   );
@@ -152,13 +154,15 @@ export function AttentionDemo(props: DemoProps) {
         </svg>
       ) : props.step === 1 ? (
         <div class="attention-weights story-visual">
-          {row().map((weight, i) => (
-            <div class={`score-row ${i > position() ? "masked" : ""}`}>
-              <span>{words()[i]}</span>
-              <div class="probability-track"><i style={{ width: `${weight * 100}%` }} /></div>
-              <strong>{i > position() ? "× 0%" : `${(weight * 100).toFixed(1)}%`}</strong>
-            </div>
-          ))}
+          <For each={row()} keyed={false}>
+            {(weight, i) => (
+              <div class={`score-row ${i > position() ? "masked" : ""}`}>
+                <span>{words()[i]}</span>
+                <div class="probability-track"><i style={{ width: `${weight() * 100}%` }} /></div>
+                <strong>{i > position() ? "× 0%" : `${(weight() * 100).toFixed(1)}%`}</strong>
+              </div>
+            )}
+          </For>
           <strong class="attention-total">Σ = {row().reduce((sum, weight) => sum + weight, 0).toFixed(3)}</strong>
           <Note>{text(l("× Future position: excluded.", "× Budoucí pozice: vyřazena."), props.lang)}</Note>
         </div>
