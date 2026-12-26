@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import cl100k from "js-tiktoken/ranks/cl100k_base";
 import o200k from "js-tiktoken/ranks/o200k_base";
 import { tokenBytes } from "../src/tokenBytes.ts";
+import { tokenize } from "../src/tokenizer.ts";
 
 test("packed bytes preserve every real rank in both encodings", () => {
   for (const [ranks, expectedCount] of [
@@ -51,4 +52,40 @@ test("sparse and empty tables never return bytes for missing IDs", () => {
   }
   const empty = tokenBytes({ pat_str: "", special_tokens: {}, bpe_ranks: "" });
   assert.equal(empty.get(0), undefined);
+});
+
+test("lookups stay exact across blank lines, unordered ranks and partial UTF-8", () => {
+  const bytes = tokenBytes({
+    pat_str: "",
+    special_tokens: {},
+    bpe_ranks: "! 9 8J8= 77u/\n\n! 2 QQ==\n! 9 gA==\n",
+  });
+  for (let repeat = 0; repeat < 2; repeat++) {
+    assert.deepEqual(bytes.get(10), Uint8Array.of(0xef, 0xbb, 0xbf));
+    assert.deepEqual(bytes.get(2), Uint8Array.of(65));
+    assert.deepEqual(bytes.get(9), Uint8Array.of(0x80));
+    assert.equal(bytes.get(3), undefined);
+  }
+});
+
+test("token details keep byte order marks and split characters", async () => {
+  const input = "\ufeffčaj 🦄\ufeff";
+  for (const encoding of ["cl100k_base", "o200k_base"] as const) {
+    const request = { request: 1, encoding, input };
+    const first = await tokenize(request);
+    assert.equal(first.error, undefined);
+    assert.deepEqual(
+      Buffer.from(first.bytes.join("").replaceAll(" ", ""), "hex"),
+      Buffer.from(input),
+    );
+    assert.ok(first.pieces[0].startsWith("\ufeff"));
+    assert.ok(first.pieces.some((piece) => piece.includes("\ufffd")));
+    assert.deepEqual(await tokenize(request), first);
+    assert.deepEqual(await tokenize({ ...request, details: false }), {
+      request: 1,
+      ids: first.ids,
+      pieces: [],
+      bytes: [],
+    });
+  }
 });
