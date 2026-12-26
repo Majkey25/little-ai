@@ -1,32 +1,46 @@
-import type { ReactNode } from "react";
+import type { JSX } from "@solidjs/web";
+import { createMemo } from "solid-js";
 import { text, l, type Lang } from "./content";
 
 export type DemoProps = { lang: Lang; step: number; motion?: boolean };
-export function Arrow({ back = false }: { back?: boolean }) {
+export function Arrow(props: { back?: boolean }) {
   return (
     <svg
-      className="arrow-icon"
+      class="arrow-icon"
       width="20"
       height="20"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      stroke-linejoin="round"
       aria-hidden="true"
-      focusable="false"
-      style={{ transform: back ? "rotate(180deg)" : undefined }}
+      style={{
+        transform: (props.back ?? false) ? "rotate(180deg)" : undefined,
+      }}
     >
       <path d="M5 12h14M12 5l7 7-7 7" />
     </svg>
   );
 }
-export function BrandMark({ size = 34 }: { size?: number }) {
+export function BrandMark(props: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+    <svg
+      width={props.size ?? 34}
+      height={props.size ?? 34}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.6"
+      aria-hidden="true"
+    >
       <path d="M5 6l14 6L5 18M5 6v12" />
-      <g fill="var(--page, #faf9f6)"><circle cx="5" cy="6" r="3" /><circle cx="5" cy="18" r="3" /><circle cx="19" cy="12" r="3" /></g>
+      <g fill="var(--page, #faf9f6)">
+        <circle cx="5" cy="6" r="3" />
+        <circle cx="5" cy="18" r="3" />
+        <circle cx="19" cy="12" r="3" />
+      </g>
     </svg>
   );
 }
@@ -53,7 +67,7 @@ const iconPaths: Record<string, string> = {
   home: "M3 11l9-8 9 8M5 10v11h14V10M10 21v-7h4v7",
   sources: "M12 21V5q-5-4-10-1v15q5-3 10 2ZM12 5q5-4 10-1v15q-5-3-10 2",
 };
-export function Icon({ name }: { name: string }) {
+export function Icon(props: { name: string }) {
   return (
     <svg
       width="24"
@@ -61,13 +75,13 @@ export function Icon({ name }: { name: string }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      stroke-linejoin="round"
       aria-hidden="true"
     >
-      <path d={iconPaths[name] ?? iconPaths.ai} />
-      {name === "neural" && (
+      <path d={iconPaths[props.name] ?? iconPaths.ai} />
+      {props.name === "neural" && (
         <g fill="var(--page, #faf9f6)">
           <circle cx="5" cy="6" r="2.5" />
           <circle cx="5" cy="18" r="2.5" />
@@ -77,15 +91,7 @@ export function Icon({ name }: { name: string }) {
     </svg>
   );
 }
-export function Slider({
-  label,
-  value,
-  onChange,
-  min = 0,
-  max = 1,
-  step = 0.01,
-  suffix = "",
-}: {
+export function Slider(props: {
   label: string;
   value: number;
   onChange: (value: number) => void;
@@ -95,49 +101,44 @@ export function Slider({
   suffix?: string;
 }) {
   return (
-    <label className="slider">
+    <label class="slider">
       <span>
-        {label}
+        {props.label}
         <strong>
-          {Number.isInteger(value) ? value : value.toFixed(2)}
-          {suffix}
+          {Number.isInteger(props.value) ? props.value : props.value.toFixed(2)}
+          {props.suffix ?? ""}
         </strong>
       </span>
       <input
         type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
+        min={props.min ?? 0}
+        max={props.max ?? 1}
+        step={props.step ?? 0.01}
+        value={props.value}
+        onInput={(e) => props.onChange(Number(e.currentTarget.value))}
       />
     </label>
   );
 }
-export function Note({ children }: { children: ReactNode }) {
-  return <p className="demo-note">{children}</p>;
+export function Note(props: { children: JSX.Element }) {
+  return <p class="demo-note">{props.children}</p>;
 }
-export function Flow({ labels, active }: { labels: string[]; active: number }) {
+export function Flow(props: { labels: string[]; active: number }) {
   return (
-    <ol className="flow">
-      {labels.map((label, i) => (
+    <ol class="flow">
+      {props.labels.map((label, i) => (
         <li
-          key={label}
-          className={`flow-item ${i <= active ? "reached" : ""} ${i === active ? "current" : ""}`}
-          aria-current={i === active ? "step" : undefined}
+          class={`flow-item ${i <= props.active ? "reached" : ""} ${i === props.active ? "current" : ""}`}
+          aria-current={i === props.active ? "step" : undefined}
         >
-          <span className={`circle color-${i % 4}`}>{i + 1}</span>
+          <span class={`circle color-${i % 4}`}>{i + 1}</span>
           <strong>{label}</strong>
         </li>
       ))}
     </ol>
   );
 }
-export function Network({
-  hero = false,
-  signal = 0.5,
-  lang = "en",
-}: {
+export function Network(props: {
   hero?: boolean;
   signal?: number;
   lang?: Lang;
@@ -168,7 +169,7 @@ export function Network({
   ];
   return (
     <svg
-      className={`network ${hero ? "hero-network" : ""}`}
+      class={`network ${(props.hero ?? false) ? "hero-network" : ""}`}
       viewBox="0 0 500 385"
       role="img"
       aria-label={text(
@@ -176,73 +177,66 @@ export function Network({
           "Animated neural network diagram",
           "Animovaný diagram neuronové sítě",
         ),
-        lang,
+        props.lang ?? "en",
       )}
     >
-      <g fill="none" stroke="#9691e8" strokeWidth="2.5">
+      <g fill="none" stroke="#9691e8" stroke-width="2.5">
         {edges.map(([a, b], i) => {
           const path = `M${points[a][0]} ${points[a][1]} L${points[b][0]} ${points[b][1]}`;
           return (
-            <g key={i}>
+            <g>
               <path
-                className="signal-path"
-                style={{ opacity: 0.3 + signal * 0.7 }}
+                class="signal-path"
+                style={{ opacity: 0.3 + (props.signal ?? 0.5) * 0.7 }}
                 pathLength="100"
                 d={path}
               />
               <path
-                className="signal-pulse"
+                class="signal-pulse"
                 pathLength="100"
                 d={path}
-                style={{ animationDelay: `${i * -0.3}s` }}
+                style={{ "animation-delay": `${i * -0.3}s` }}
               />
             </g>
           );
         })}
       </g>
       {points.map(([x, y], i) => (
-        <g key={i}>
+        <g>
           <circle
             cx={x}
             cy={y}
             r="26"
             fill={i < 3 ? "#e6edf4" : i < 6 ? "#ece9ff" : "#d9efe4"}
             stroke={i < 3 ? "#8b9fb1" : i < 6 ? "#9691e8" : "#79bf9d"}
-            strokeWidth="1.8"
+            stroke-width="1.8"
           />
         </g>
       ))}
-      {hero && (
+      {(props.hero ?? false) && (
         <g
-          className="svg-label"
+          class="svg-label"
           fill="#4c496c"
-          fontSize="18"
-          fontWeight="700"
-          fontFamily="inherit"
-          textAnchor="middle"
+          font-size="18"
+          font-weight="700"
+          font-family="inherit"
+          text-anchor="middle"
         >
           <text x="90" y="372">
-            {text(l("text", "text"), lang)}
+            {text(l("text", "text"), props.lang ?? "en")}
           </text>
           <text x="245" y="372">
-            {text(l("numbers", "čísla"), lang)}
+            {text(l("numbers", "čísla"), props.lang ?? "en")}
           </text>
           <text x="405" y="372">
-            {text(l("next token", "další token"), lang)}
+            {text(l("next token", "další token"), props.lang ?? "en")}
           </text>
         </g>
       )}
     </svg>
   );
 }
-export function LineChart({
-  values,
-  label,
-  color = "#7273ed",
-  max,
-  start = 0,
-  end = values.length - 1,
-}: {
+export function LineChart(props: {
   values: number[];
   label: string;
   color?: string;
@@ -250,54 +244,67 @@ export function LineChart({
   start?: number;
   end?: number;
 }) {
-  const top = max ?? Math.max(0.01, ...values);
-  const path = values
-    .map(
-      (v, i) =>
-        `${i ? "L" : "M"}${75 + (i / Math.max(1, values.length - 1)) * 400} ${155 - (v / top) * 130}`,
-    )
-    .join(" ");
+  const start = () => props.start ?? 0;
+  const end = () => props.end ?? props.values.length - 1;
+  const top = createMemo(() => props.max ?? Math.max(0.01, ...props.values));
+  const path = createMemo(() =>
+    props.values
+      .map(
+        (v, i) =>
+          `${i ? "L" : "M"}${75 + (i / Math.max(1, props.values.length - 1)) * 400} ${155 - (v / top()) * 130}`,
+      )
+      .join(" "),
+  );
   return (
     <>
       <svg
-        className="line-chart"
+        class="line-chart"
         viewBox="0 0 500 185"
         role="img"
-        aria-label={`${label}. x: ${start}–${end}; y: 0–${top}; y(${end}) = ${values.at(-1)?.toFixed(3) ?? "?"}.`}
+        aria-label={`${props.label}. x: ${start()}–${end()}; y: 0–${top()}; y(${end()}) = ${props.values.at(-1)?.toFixed(3) ?? "?"}.`}
       >
         <path d="M75 20V155H475" stroke="#d1cfde" fill="none" />
         {[0.25, 0.5, 0.75].map((v) => (
           <path
-            key={v}
             d={`M75 ${155 - v * 130}H475`}
             stroke="#e2dfeb"
-            strokeDasharray="4 6"
+            stroke-dasharray="4 6"
           />
         ))}
         <path
-          d={path}
+          d={path()}
           fill="none"
-          stroke={color}
-          strokeWidth="4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+          stroke={props.color ?? "#7273ed"}
+          stroke-width="4"
+          stroke-linecap="round"
+          stroke-linejoin="round"
         />
-        {values.length > 0 && (
+        {props.values.length > 0 && (
           <circle
-            cx={values.length > 1 ? 475 : 75}
-            cy={155 - (values[values.length - 1] / top) * 130}
+            cx={props.values.length > 1 ? 475 : 75}
+            cy={155 - (props.values[props.values.length - 1] / top()) * 130}
             r="4"
-            fill={color}
+            fill={props.color ?? "#7273ed"}
           />
         )}
-        <g className="svg-label" fill="#66677e" fontSize="16">
-          <text x="65" y="30" textAnchor="end">{top}</text>
-          <text x="65" y="160" textAnchor="end">0</text>
-          <text x="75" y="180">{start}</text>
-          {end !== start && <text x="475" y="180" textAnchor="end">{end}</text>}
+        <g class="svg-label" fill="#66677e" font-size="16">
+          <text x="65" y="30" text-anchor="end">
+            {top()}
+          </text>
+          <text x="65" y="160" text-anchor="end">
+            0
+          </text>
+          <text x="75" y="180">
+            {start()}
+          </text>
+          {end() !== start() && (
+            <text x="475" y="180" text-anchor="end">
+              {end()}
+            </text>
+          )}
         </g>
       </svg>
-      <p className="demo-note">{label}</p>
+      <p class="demo-note">{props.label}</p>
     </>
   );
 }

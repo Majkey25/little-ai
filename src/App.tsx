@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import {
+  Show,
+  createMemo,
+  createSignal,
+  createEffect,
+  onSettled,
+} from "solid-js";
 import { l, lessons, text, type Lang } from "./content";
 import { BrandMark, Icon } from "./components";
 import { Home, CourseMap, Library, GamePage } from "./Pages";
@@ -20,18 +26,20 @@ function routeFromHash(): string {
 }
 
 export default function App() {
-  const [lang, setLang] = useState<Lang>(initialLanguage);
-  const [route, setRoute] = useState(routeFromHash);
-  const [menu, setMenu] = useState(false);
-  const [storageError, setStorageError] = useState(false);
-  const [motion, setMotion] = useState(
-    () => !window.matchMedia(reducedMotionQuery).matches,
+  const [lang, setLang] = createSignal<Lang>(initialLanguage());
+  let previousRoute = routeFromHash();
+  const [route, setRoute] = createSignal(previousRoute);
+  const [menu, setMenu] = createSignal(false);
+  const [storageError, setStorageError] = createSignal(false);
+  const [motion, setMotion] = createSignal(
+    !window.matchMedia(reducedMotionQuery).matches,
   );
-  const picker = useRef<HTMLDivElement>(null);
-  const menuButton = useRef<HTMLButtonElement>(null);
-  const previousRoute = useRef(route);
-  const lesson = lessons.find((item) => item.id === route);
-  const index = lessons.findIndex((item) => item.id === route);
+  let picker!: HTMLDivElement;
+  let menuButton!: HTMLButtonElement;
+  const lesson = createMemo(() => lessons.find((item) => item.id === route()));
+  const index = createMemo(() =>
+    lessons.findIndex((item) => item.id === route()),
+  );
   const closeMenu = () => {
     setMenu(false);
   };
@@ -43,7 +51,7 @@ export default function App() {
     url.searchParams.set("lang", next);
     window.history.replaceState(window.history.state, "", url);
   };
-  useEffect(() => {
+  onSettled(() => {
     const update = () => {
       setRoute(routeFromHash());
       const supplied = new URLSearchParams(window.location.search).get("lang");
@@ -57,8 +65,8 @@ export default function App() {
       window.removeEventListener("hashchange", update);
       window.removeEventListener("popstate", update);
     };
-  }, []);
-  useEffect(() => {
+  });
+  onSettled(() => {
     // Turning the system preference off must not override a manual motion-off choice.
     const query = window.matchMedia(reducedMotionQuery);
     const update = () => {
@@ -66,39 +74,42 @@ export default function App() {
     };
     query.addEventListener("change", update);
     return () => query.removeEventListener("change", update);
-  }, []);
-  useEffect(() => {
-    if (previousRoute.current === route) return;
-    previousRoute.current = route;
+  });
+  createEffect(route, (next) => {
+    if (previousRoute === next) return;
+    previousRoute = next;
     document.getElementById("main")?.focus({ preventScroll: true });
-  }, [route]);
-  useEffect(() => {
-    document.documentElement.lang = lang;
-    document.title = lesson
-      ? `${text(lesson.name, lang)} · Little AI`
-      : `Little AI · ${text(l("How AI works", "Jak funguje AI"), lang)}`;
-    try {
-      localStorage.setItem("little-ai-language", lang);
-    } catch {
-      setStorageError(true);
-    }
-  }, [lang, lesson]);
-  useEffect(() => {
-    if (!menu) return;
+  });
+  createEffect(
+    () => ({ language: lang(), chapter: lesson() }),
+    ({ language, chapter }) => {
+      document.documentElement.lang = language;
+      document.title = chapter
+        ? `${text(chapter.name, language)} · Little AI`
+        : `Little AI · ${text(l("How AI works", "Jak funguje AI"), language)}`;
+      try {
+        localStorage.setItem("little-ai-language", language);
+      } catch {
+        setStorageError(true);
+      }
+    },
+  );
+  createEffect(menu, (open) => {
+    if (!open) return;
     const close = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setMenu(false);
         return;
       }
       if (event.key !== "Tab") return;
-      const controls = picker.current?.querySelectorAll<HTMLElement>(
+      const controls = picker?.querySelectorAll<HTMLElement>(
         "a[href], button:not([disabled])",
       );
       if (!controls?.length) return;
       const first = controls[0];
       const last = controls[controls.length - 1];
       if (
-        !picker.current?.contains(document.activeElement) ||
+        !picker?.contains(document.activeElement) ||
         (event.shiftKey && document.activeElement === first) ||
         (!event.shiftKey && document.activeElement === last)
       ) {
@@ -108,66 +119,68 @@ export default function App() {
     };
     window.addEventListener("keydown", close);
     (
-      picker.current?.querySelector<HTMLElement>('[aria-current="page"]') ??
-      picker.current?.querySelector("a")
+      picker?.querySelector<HTMLElement>('[aria-current="page"]') ??
+      picker?.querySelector("a")
     )?.focus();
     return () => {
       window.removeEventListener("keydown", close);
-      menuButton.current?.focus();
+      menuButton?.focus();
     };
-  }, [menu]);
+  });
   return (
-    <div className={`app ${motion ? "" : "motion-off"}`}>
+    <div class={`app ${motion() ? "" : "motion-off"}`}>
       <a
-        className="skip-link"
+        class="skip-link"
         href="#main"
-        inert={menu}
+        inert={menu()}
         onClick={(event) => {
           event.preventDefault();
           document.getElementById("main")?.focus();
         }}
       >
-        {text(l("Skip to content", "Přejít k obsahu"), lang)}
+        {text(l("Skip to content", "Přejít k obsahu"), lang())}
       </a>
-      <header className="topbar">
-        <a className="topbar-brand" href="#/" inert={menu}>
+      <header class="topbar">
+        <a class="topbar-brand" href="#/" inert={menu()}>
           <BrandMark size={26} />
           <span>little ai</span>
         </a>
         <button
-          ref={menuButton}
-          inert={menu}
-          className="menu-button"
-          aria-expanded={menu}
+          ref={(el) => {
+            menuButton = el;
+          }}
+          inert={menu()}
+          class="menu-button"
+          aria-expanded={menu() ? "true" : "false"}
           aria-controls="chapter-picker"
-          onClick={() => setMenu(!menu)}
+          onClick={() => setMenu(!menu())}
         >
           <svg
             width="22"
             height="22"
             viewBox="0 0 24 24"
             stroke="currentColor"
-            strokeWidth="2"
+            stroke-width="2"
             aria-hidden="true"
           >
             <path d="M3 6h18M3 12h18M3 18h18" />
           </svg>
-          <span className="control-label">
-            {text(l("Chapters", "Kapitoly"), lang)}
+          <span class="control-label">
+            {text(l("Chapters", "Kapitoly"), lang())}
           </span>
         </button>
-        <div className="header-controls" inert={menu}>
+        <div class="header-controls" inert={menu()}>
           <button
-            className={`motion-button ${motion ? "on" : ""}`}
-            aria-pressed={motion}
-            onClick={() => setMotion(!motion)}
+            class={`motion-button ${motion() ? "on" : ""}`}
+            aria-pressed={motion() ? "true" : "false"}
+            onClick={() => setMotion(!motion())}
           >
-            <span className="control-label">
+            <span class="control-label">
               {text(
-                motion
+                motion()
                   ? l("Animations on", "Animace zapnuté")
                   : l("Animations off", "Animace vypnuté"),
-                lang,
+                lang(),
               )}
             </span>
             <svg
@@ -176,8 +189,8 @@ export default function App() {
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
+              stroke-width="2"
+              stroke-linecap="round"
               aria-hidden="true"
             >
               <path d="M3 9q3-4 6 0t6 0 6 0M3 16q3-4 6 0t6 0 6 0" />
@@ -185,19 +198,19 @@ export default function App() {
           </button>
           <div
             role="group"
-            className="language-switch"
-            aria-label={text(l("Language", "Jazyk"), lang)}
+            class="language-switch"
+            aria-label={text(l("Language", "Jazyk"), lang())}
           >
             <button
-              aria-pressed={lang === "en"}
-              className={lang === "en" ? "selected" : ""}
+              aria-pressed={lang() === "en" ? "true" : "false"}
+              class={lang() === "en" ? "selected" : ""}
               onClick={() => chooseLanguage("en")}
             >
               EN
             </button>
             <button
-              aria-pressed={lang === "cs"}
-              className={lang === "cs" ? "selected" : ""}
+              aria-pressed={lang() === "cs" ? "true" : "false"}
+              class={lang() === "cs" ? "selected" : ""}
               onClick={() => chooseLanguage("cs")}
             >
               CZ
@@ -205,43 +218,45 @@ export default function App() {
           </div>
         </div>
       </header>
-      {menu && (
+      {menu() && (
         <>
           <button
-            className="menu-backdrop"
-            tabIndex={-1}
-            aria-label={text(l("Close chapters", "Zavři kapitoly"), lang)}
+            class="menu-backdrop"
+            tabindex={-1}
+            aria-label={text(l("Close chapters", "Zavři kapitoly"), lang())}
             onClick={closeMenu}
           />
           <div
             id="chapter-picker"
-            ref={picker}
-            className="chapter-picker"
+            ref={(el) => {
+              picker = el;
+            }}
+            class="chapter-picker"
             role="dialog"
             aria-modal="true"
-            aria-label={text(l("Chapters", "Kapitoly"), lang)}
+            aria-label={text(l("Chapters", "Kapitoly"), lang())}
             onClick={(event) => {
               if (event.target instanceof Element && event.target.closest("a"))
                 closeMenu();
             }}
           >
-            <nav aria-label={text(l("Chapters", "Kapitoly"), lang)}>
-              <CourseMap lang={lang} current={route} />
-              <div className="picker-links">
-                <a href="#/" aria-current={!route ? "page" : undefined}>
+            <nav aria-label={text(l("Chapters", "Kapitoly"), lang())}>
+              <CourseMap lang={lang()} current={route()} />
+              <div class="picker-links">
+                <a href="#/" aria-current={!route() ? "page" : undefined}>
                   <Icon name="home" />
-                  {text(l("Home", "Úvod"), lang)}
+                  {text(l("Home", "Úvod"), lang())}
                 </a>
                 <a
                   href="#/sources"
-                  aria-current={route === "sources" ? "page" : undefined}
+                  aria-current={route() === "sources" ? "page" : undefined}
                 >
                   <Icon name="sources" />
-                  {text(l("Source library", "Knihovna zdrojů"), lang)}
+                  {text(l("Source library", "Knihovna zdrojů"), lang())}
                 </a>
                 <a
                   href="#/game"
-                  aria-current={route === "game" ? "page" : undefined}
+                  aria-current={route() === "game" ? "page" : undefined}
                 >
                   <Icon name="ai" />
                   Little Clip Factory
@@ -253,69 +268,63 @@ export default function App() {
                 >
                   {text(
                     l("Source code on GitHub", "Zdrojový kód na GitHubu"),
-                    lang,
+                    lang(),
                   )}
                 </a>
               </div>
             </nav>
-            <button className="small-button picker-close" onClick={closeMenu}>
-              {text(l("Close", "Zavřít"), lang)}
+            <button class="small-button picker-close" onClick={closeMenu}>
+              {text(l("Close", "Zavřít"), lang())}
             </button>
           </div>
         </>
       )}
-      <main
-        id="main"
-        className="main-content"
-        tabIndex={-1}
-        key={route}
-        inert={menu}
-      >
-        {storageError && (
-          <p className="storage-message" role="status">
+      <main id="main" class="main-content" tabindex={-1} inert={menu()}>
+        {storageError() && (
+          <p class="storage-message" role="status">
             {text(
               l(
                 "Browser storage is unavailable. Your language choice lasts only until this page closes.",
                 "Úložiště prohlížeče není dostupné. Volba jazyka vydrží jen do zavření stránky.",
               ),
-              lang,
+              lang(),
             )}
           </p>
         )}
-        {lesson ? (
-          <Lesson
-            key={lesson.id}
-            lesson={lesson}
-            lang={lang}
-            previous={lessons[index - 1]?.id}
-            next={lessons[index + 1]?.id}
-            motion={motion && !menu}
-          />
-        ) : !route ? (
-          <Home lang={lang} />
-        ) : route === "chapters" || route === "progress" ? (
-          <CourseMap lang={lang} heading="h1" />
-        ) : route === "sources" ? (
-          <Library lang={lang} />
-        ) : route === "game" ? (
-          <GamePage lang={lang} motion={motion} />
+        {lesson() ? (
+          <Show when={lesson()} keyed>
+            {(chapter) => (
+              <Lesson
+                lesson={chapter}
+                lang={lang()}
+                previous={lessons[index() - 1]?.id}
+                next={lessons[index() + 1]?.id}
+                motion={motion() && !menu()}
+              />
+            )}
+          </Show>
+        ) : !route() ? (
+          <Home lang={lang()} />
+        ) : route() === "chapters" || route() === "progress" ? (
+          <CourseMap lang={lang()} heading="h1" />
+        ) : route() === "sources" ? (
+          <Library lang={lang()} />
+        ) : route() === "game" ? (
+          <GamePage lang={lang()} motion={motion()} />
         ) : (
           <div>
             <h1>
-              {text(
-                l("Chapter not found.", "Kapitola nenalezena."),
-                lang,
-              )}
+              {text(l("Chapter not found.", "Kapitola nenalezena."), lang())}
             </h1>
-            <a className="primary" href="#/chapters">
-              {text(l("Show all chapters", "Ukaž všechny kapitoly"), lang)}
+            <a class="primary" href="#/chapters">
+              {text(l("Show all chapters", "Ukaž všechny kapitoly"), lang())}
             </a>
           </div>
         )}
       </main>
-      <footer className="site-footer" inert={menu}>
+      <footer class="site-footer" inert={menu()}>
         little ai
-        <a href="#/sources">{text(l("Sources", "Zdroje"), lang)}</a>
+        <a href="#/sources">{text(l("Sources", "Zdroje"), lang())}</a>
       </footer>
     </div>
   );

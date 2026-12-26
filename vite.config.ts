@@ -1,3 +1,8 @@
+import solid from "@solidjs/vite-plugin";
 import { defineConfig } from "vite";
 
-export default defineConfig({ base: "./", worker: { format: "es" } });
+export default defineConfig({
+  plugins: [solid()],
+  base: "./",
+  worker: { format: "es" },
+});

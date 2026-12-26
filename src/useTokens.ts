@@ -1,75 +1,71 @@
-import { useEffect, useRef, useState } from "react";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  onSettled,
+  type Accessor,
+} from "solid-js";
 import type { Encoding, TokenRequest, TokenResponse } from "./tokenizer";
 
 export function useTokens(
-  input: string,
-  encoding: Encoding = "cl100k_base",
+  input: Accessor<string>,
+  encoding: Accessor<Encoding>,
   details = true,
 ) {
-  const [completed, setCompleted] = useState<{
-    input: string;
-    encoding: Encoding;
-    details: boolean;
+  const query = createMemo(() => ({
+    input: input(),
+    encoding: encoding(),
+    details,
+  }));
+  const [completed, setCompleted] = createSignal<{
+    query: ReturnType<typeof query>;
     response: TokenResponse;
   } | null>(null);
-  const [failure, setFailure] = useState<TokenResponse | null>(null);
-  const worker = useRef<Worker | null>(null);
-  const counter = useRef(0);
-  const submitted = useRef({ input, encoding, details });
-  useEffect(() => {
-    const fail = () => {
-      worker.current?.terminate();
-      worker.current = null;
-      setFailure({
-        request: counter.current,
-        ids: [],
-        pieces: [],
-        bytes: [],
-        error: "Tokenizer worker could not load.",
-      });
-    };
-    let instance: Worker;
+  const [failure, setFailure] = createSignal<TokenResponse | null>(null);
+  let worker: Worker | undefined;
+  let request = 0;
+  let failed = false;
+  function fail() {
+    failed = true;
+    worker?.terminate();
+    worker = undefined;
+    setFailure({
+      request,
+      ids: [],
+      pieces: [],
+      bytes: [],
+      error: "Tokenizer worker could not load.",
+    });
+  }
+
+  createEffect(query, (next) => {
+    if (failed) return;
     try {
-      instance = new Worker(
-        new URL("./tokenizer.worker.ts", import.meta.url),
-        { type: "module" },
-      );
+      worker ??= new Worker(new URL("./tokenizer.worker.ts", import.meta.url), {
+        type: "module",
+      });
+      worker.onerror = fail;
+      worker.onmessage = (event: MessageEvent<TokenResponse>) => {
+        if (worker && event.data.request === request) {
+          setCompleted({ query: next, response: event.data });
+        }
+      };
+      worker.postMessage({
+        request: ++request,
+        ...next,
+      } satisfies TokenRequest);
     } catch {
       fail();
-      return;
     }
-    worker.current = instance;
-    instance.onmessage = (event: MessageEvent<TokenResponse>) => {
-      if (
-        worker.current === instance &&
-        event.data.request === counter.current
-      ) {
-        setCompleted({ ...submitted.current, response: event.data });
-      }
-    };
-    instance.onerror = () => {
-      if (worker.current === instance) fail();
-    };
-    return () => {
-      instance.terminate();
-      if (worker.current === instance) worker.current = null;
-    };
-  }, []);
-  useEffect(() => {
-    if (!worker.current) return;
-    counter.current += 1;
-    submitted.current = { input, encoding, details };
-    worker.current.postMessage({
-      request: counter.current,
-      input,
-      encoding,
-      details,
-    } satisfies TokenRequest);
-  }, [input, encoding, details]);
-  const current = completed?.input === input &&
-    completed.encoding === encoding && completed.details === details;
-  return {
-    result: failure ?? (current ? completed.response : null),
-    loading: !failure && !current,
-  };
+  });
+  onSettled(() => () => {
+    worker?.terminate();
+    worker = undefined;
+  });
+
+  const result = createMemo(() => {
+    const current = completed();
+    return failure() ?? (current?.query === query() ? current.response : null);
+  });
+  return { result, loading: () => !result() };
 }

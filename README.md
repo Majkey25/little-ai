@@ -66,7 +66,7 @@ To play the embedded game locally, run `npm run build` and then `npm run preview
 
 ## Static architecture
 
-Chapter demos load on demand in existing groups. Exact tokenization runs in a browser Web Worker, with encoding tables loaded when needed. Context requests exact token IDs for their count without constructing the byte-inspection map; the tokenizer chapter still displays raw UTF-8 fragments. Count-only mode does not reduce encoding-table downloads.
+The guide uses Solid 2, TypeScript and Vite. Chapter demos load on demand in existing groups. Exact tokenization runs in a browser Web Worker, with encoding tables loaded when needed. Context requests exact token IDs for their count without constructing the byte-inspection map; the tokenizer chapter still displays raw UTF-8 fragments. Count-only mode does not reduce encoding-table downloads.
 
 The guide uses system fonts and native SVG diagrams. It has no mascot bitmap or font downloads. Vite emits fingerprinted asset URLs; the separately embedded game draws its factory in Canvas2D.
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { For, createSignal, createEffect, onSettled } from "solid-js";
 import {
   l,
   text,
@@ -11,136 +11,134 @@ import { Demo } from "./demos";
 
 const sceneMilliseconds = 6000;
 
-export function Lesson({
-  lesson,
-  lang,
-  previous,
-  next,
-  motion,
-}: {
+export function Lesson(props: {
   lesson: LessonData;
   lang: Lang;
   previous?: string;
   next?: string;
   motion: boolean;
 }) {
-  const [step, setStep] = useState(0);
-  const [playing, setPlaying] = useState(false);
-  const [ready, setReady] = useState(false);
-  const [visible, setVisible] = useState(!document.hidden);
-  const last = lesson.scenes.length - 1;
-  const active = playing && motion && ready && visible;
+  const [step, setStep] = createSignal(0);
+  const [playing, setPlaying] = createSignal(false);
+  const [ready, setReady] = createSignal(false);
+  const [visible, setVisible] = createSignal(!document.hidden);
+  const last = () => props.lesson.scenes.length - 1;
+  const active = () => playing() && props.motion && ready() && visible();
   const pause = () => setPlaying(false);
   const show = (scene: number) => {
     setStep(scene);
     setPlaying(false);
   };
-  useEffect(() => {
-    if (!motion) setPlaying(false);
-  }, [motion]);
-  useEffect(() => {
+  createEffect(
+    () => props.motion,
+    (motion) => {
+      if (!motion) setPlaying(false);
+    },
+  );
+  onSettled(() => {
     const visibility = () => {
       setVisible(!document.hidden);
       if (document.hidden) setPlaying(false);
     };
     document.addEventListener("visibilitychange", visibility);
     return () => document.removeEventListener("visibilitychange", visibility);
-  }, []);
-  useEffect(() => {
-    if (!active) return;
-    const timer = window.setTimeout(() => {
-      setStep(step + 1);
-      if (step + 1 >= last) setPlaying(false);
-    }, sceneMilliseconds);
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [active, step, last]);
+  });
+  createEffect(
+    () => (active() ? step() : null),
+    (scene) => {
+      if (scene === null) return;
+      const timer = window.setTimeout(() => {
+        setStep(scene + 1);
+        if (scene + 1 >= last()) setPlaying(false);
+      }, sceneMilliseconds);
+      return () => {
+        window.clearTimeout(timer);
+      };
+    },
+  );
   return (
-    <article className="lesson-page">
-      <header className="lesson-heading">
-        <h1 className="lesson-title">
-          <span className={`chapter-icon color-${lesson.group}`}>
-            <Icon name={lesson.id} />
+    <article class="lesson-page">
+      <header class="lesson-heading">
+        <h1 class="lesson-title">
+          <span class={`chapter-icon color-${props.lesson.group}`}>
+            <Icon name={props.lesson.id} />
           </span>
-          {text(lesson.name, lang)}
+          {text(props.lesson.name, props.lang)}
         </h1>
         <nav
-          className="lesson-nav"
-          aria-label={text(l("Chapter navigation", "Navigace kapitol"), lang)}
+          class="lesson-nav"
+          aria-label={text(
+            l("Chapter navigation", "Navigace kapitol"),
+            props.lang,
+          )}
         >
-          <a className="secondary" href={`#/${previous ?? "chapters"}`}>
+          <a class="secondary" href={`#/${props.previous ?? "chapters"}`}>
             <Arrow back />
             {text(
-              previous
+              props.previous
                 ? l("Previous chapter", "Předchozí kapitola")
                 : l("All chapters", "Všechny kapitoly"),
-              lang,
+              props.lang,
             )}
           </a>
-          <a className="primary" href={`#/${next ?? "chapters"}`}>
+          <a class="primary" href={`#/${props.next ?? "chapters"}`}>
             {text(
-              next
+              props.next
                 ? l("Next chapter", "Další kapitola")
                 : l("All chapters", "Všechny kapitoly"),
-              lang,
+              props.lang,
             )}
             <Arrow />
           </a>
         </nav>
       </header>
-      <details className="lesson-details" onToggle={pause} onFocusCapture={pause}>
+      <details class="lesson-details" onToggle={pause} onFocusIn={pause}>
         <summary>
           <Icon name="sources" />
-          {text(l("Details & sources", "Podrobnosti a zdroje"), lang)}
+          {text(l("Details & sources", "Podrobnosti a zdroje"), props.lang)}
         </summary>
-        <p className="detail-lead">{text(lesson.intro, lang)}</p>
-        <div className="detail-content">
-          {lesson.details.map((detail) => (
-            <section key={detail.title.en}>
-              <h3>{text(detail.title, lang)}</h3>
-              <p>{text(detail.body, lang)}</p>
+        <p class="detail-lead">{text(props.lesson.intro, props.lang)}</p>
+        <div class="detail-content">
+          {props.lesson.details.map((detail) => (
+            <section>
+              <h3>{text(detail.title, props.lang)}</h3>
+              <p>{text(detail.body, props.lang)}</p>
             </section>
           ))}
           <section>
-            <h3>{text(l("Key idea", "Hlavní myšlenka"), lang)}</h3>
-            <p>{text(lesson.takeaway, lang)}</p>
+            <h3>{text(l("Key idea", "Hlavní myšlenka"), props.lang)}</h3>
+            <p>{text(props.lesson.takeaway, props.lang)}</p>
           </section>
         </div>
-        <div className="lesson-sources">
-          <span>{text(l("Sources", "Zdroje"), lang)}</span>
+        <div class="lesson-sources">
+          <span>{text(l("Sources", "Zdroje"), props.lang)}</span>
           {sources
-            .filter((source) => lesson.sources.includes(source.id))
+            .filter((source) => props.lesson.sources.includes(source.id))
             .map((source) => (
-              <a
-                key={source.id}
-                href={source.url}
-                target="_blank"
-                rel="noreferrer"
-              >
+              <a href={source.url} target="_blank" rel="noreferrer">
                 {source.title}
               </a>
             ))}
         </div>
       </details>
-      <div className="transport">
-        <div className="transport-buttons">
+      <div class="transport">
+        <div class="transport-buttons">
           <button
-            className="small-button"
-            disabled={step === 0}
-            onClick={() => show(step - 1)}
+            class="small-button"
+            disabled={step() === 0}
+            onClick={() => show(step() - 1)}
           >
             <Arrow back />
-            <span className="control-label">
-              {text(l("Previous", "Předchozí"), lang)}
+            <span class="control-label">
+              {text(l("Previous", "Předchozí"), props.lang)}
             </span>
           </button>
           <button
-            className="play-button"
-            disabled={!motion || !ready}
+            class="play-button"
+            disabled={!props.motion || !ready()}
             onClick={() => {
-              if (!active && step === last) setStep(0);
-              setPlaying(!active);
+              if (!active() && step() === last()) setStep(0);
+              setPlaying(!active());
             }}
           >
             <svg
@@ -150,62 +148,74 @@ export function Lesson({
               fill="currentColor"
               aria-hidden="true"
             >
-              {active ? (
+              {active() ? (
                 <path d="M3 2h3v12H3zm7 0h3v12h-3Z" />
               ) : (
                 <path d="M4 2l9 6-9 6Z" />
               )}
             </svg>
-            {text(active ? l("Pause", "Pozastav") : l("Play", "Přehraj"), lang)}
+            {text(
+              active() ? l("Pause", "Pozastav") : l("Play", "Přehraj"),
+              props.lang,
+            )}
           </button>
           <button
-            className="small-button"
-            onClick={() => show(step === last ? 0 : step + 1)}
+            class="small-button"
+            onClick={() => show(step() === last() ? 0 : step() + 1)}
           >
-            <span className="control-label">
+            <span class="control-label">
               {text(
-                step === last
+                step() === last()
                   ? l("Start over", "Od začátku")
                   : l("Next", "Další"),
-                lang,
+                props.lang,
               )}
             </span>
-            <Arrow back={step === last} />
+            <Arrow back={step() === last()} />
           </button>
         </div>
         <div
           role="group"
-          className="scene-picker"
-          aria-label={text(l("Scenes", "Scény"), lang)}
+          class="scene-picker"
+          aria-label={text(l("Scenes", "Scény"), props.lang)}
         >
-          {lesson.scenes.map((scene, i) => (
+          {props.lesson.scenes.map((scene, i) => (
             <button
-              key={i}
-              aria-label={`${text(l("Scene", "Scéna"), lang)} ${i + 1}: ${text(scene.title, lang)}`}
-              aria-current={step === i ? "step" : undefined}
-              className={step === i ? "active" : ""}
+              aria-label={`${text(l("Scene", "Scéna"), props.lang)} ${i + 1}: ${text(scene.title, props.lang)}`}
+              aria-current={step() === i ? "step" : undefined}
+              class={step() === i ? "active" : ""}
               onClick={() => show(i)}
             >
               <span>{i + 1}</span>
-              <span className="scene-name">{text(scene.title, lang)}</span>
+              <span class="scene-name">{text(scene.title, props.lang)}</span>
             </button>
           ))}
         </div>
       </div>
-      <p className="scene-caption" aria-live={active ? "off" : "polite"}>
-        <span key={step}>{text(lesson.scenes[step].body, lang)}</span>
+      <p class="scene-caption" aria-live={active() ? "off" : "polite"}>
+        <For each={[step()]}>
+          {(scene) => (
+            <span>{text(props.lesson.scenes[scene].body, props.lang)}</span>
+          )}
+        </For>
       </p>
       <div
-        className="lesson-stage"
+        class="lesson-stage"
         onPointerDown={pause}
-        onFocusCapture={pause}
+        onFocusIn={pause}
         onClick={pause}
         onInput={pause}
         onKeyDown={(event) => {
           if (event.key !== "Tab") pause();
         }}
       >
-        <Demo id={lesson.id} lang={lang} step={step} motion={motion && visible} onReady={setReady} />
+        <Demo
+          id={props.lesson.id}
+          lang={props.lang}
+          step={step()}
+          motion={props.motion && visible()}
+          onReady={setReady}
+        />
       </div>
     </article>
   );

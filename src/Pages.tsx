@@ -1,4 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Dynamic } from "@solidjs/web";
+import {
+  untrack,
+  createMemo,
+  createSignal,
+  createEffect,
+  onSettled,
+} from "solid-js";
 import {
   groups,
   lessons,
@@ -11,36 +18,37 @@ import {
 import { Arrow, Icon, Network } from "./components";
 import { isGameReady } from "./gameFrame";
 
-export function Home({ lang }: { lang: Lang }) {
+export function Home(props: { lang: Lang }) {
   return (
-    <div className="home-page">
-      <section className="hero">
+    <div class="home-page">
+      <section class="hero">
         <div>
-          <h1>
-            {text(l("How AI works.", "Jak funguje AI."), lang)}
-          </h1>
+          <h1>{text(l("How AI works.", "Jak funguje AI."), props.lang)}</h1>
           <p>
             {text(
               l(
                 "Interactive explanations, from tokens to image generation.",
                 "Interaktivní vysvětlení od tokenů po generování obrázků.",
               ),
-              lang,
+              props.lang,
             )}
           </p>
-          <a className="primary" href={`#/${lessons[0].id}`}>
-            {text(l("Open the first chapter", "Otevři první kapitolu"), lang)}
+          <a class="primary" href={`#/${lessons[0].id}`}>
+            {text(
+              l("Open the first chapter", "Otevři první kapitolu"),
+              props.lang,
+            )}
             <Arrow />
           </a>
         </div>
-        <Network hero lang={lang} />
+        <Network hero lang={props.lang} />
       </section>
-      <CourseMap lang={lang} />
-      <section className="game-band">
+      <CourseMap lang={props.lang} />
+      <section class="game-band">
         <div>
           <h2>Little Clip Factory</h2>
-          <a className="primary" href="#/game">
-            {text(l("Play the game", "Zahraj si"), lang)}
+          <a class="primary" href="#/game">
+            {text(l("Play the game", "Zahraj si"), props.lang)}
             <Arrow />
           </a>
         </div>
@@ -49,43 +57,40 @@ export function Home({ lang }: { lang: Lang }) {
   );
 }
 
-export function CourseMap({
-  lang,
-  current,
-  heading: Heading = "h2",
-}: {
+export function CourseMap(props: {
   lang: Lang;
   current?: string;
   heading?: "h1" | "h2";
 }) {
   return (
-    <section className="course-map">
-      <Heading>{text(l("Chapters", "Kapitoly"), lang)}</Heading>
-      <div className="course-groups">
+    <section class="course-map">
+      <Dynamic component={props.heading ?? "h2"}>
+        {text(l("Chapters", "Kapitoly"), props.lang)}
+      </Dynamic>
+      <div class="course-groups">
         {groups.map((group, i) => (
-          <section key={i}>
+          <section>
             <h3>
-              <span className={`color-${i}`}>
-                {String(i + 1).padStart(2, "0")}
-              </span>
-              {text(group, lang)}
+              <span class={`color-${i}`}>{String(i + 1).padStart(2, "0")}</span>
+              {text(group, props.lang)}
             </h3>
-            <div className="course-rows">
+            <div class="course-rows">
               {lessons
                 .filter((lesson) => lesson.group === i)
                 .map((lesson) => (
                   <a
                     href={`#/${lesson.id}`}
-                    key={lesson.id}
-                    className="course-row"
-                    aria-current={current === lesson.id ? "page" : undefined}
+                    class="course-row"
+                    aria-current={
+                      props.current === lesson.id ? "page" : undefined
+                    }
                   >
-                    <span className={`chapter-icon color-${i}`}>
+                    <span class={`chapter-icon color-${i}`}>
                       <Icon name={lesson.id} />
                     </span>
                     <span>
-                      <strong>{text(lesson.name, lang)}</strong>
-                      <small>{text(lesson.subtitle, lang)}</small>
+                      <strong>{text(lesson.name, props.lang)}</strong>
+                      <small>{text(lesson.subtitle, props.lang)}</small>
                     </span>
                   </a>
                 ))}
@@ -97,68 +102,66 @@ export function CourseMap({
   );
 }
 
-export function Library({ lang }: { lang: Lang }) {
-  const [query, setQuery] = useState("");
+export function Library(props: { lang: Lang }) {
+  const [query, setQuery] = createSignal("");
   const year = (source: (typeof sources)[number]) =>
-    typeof source.year === "string" ? source.year : text(source.year, lang);
-  const search = query.trim().toLocaleLowerCase();
-  const visible = sources.filter((source) =>
-    `${source.id} ${source.title} ${source.author} ${year(source)} ${source.note[lang]}`
-      .toLocaleLowerCase()
-      .includes(search),
+    typeof source.year === "string"
+      ? source.year
+      : text(source.year, props.lang);
+  const search = () => query().trim().toLocaleLowerCase();
+  const visible = createMemo(() =>
+    sources.filter((source) =>
+      `${source.id} ${source.title} ${source.author} ${year(source)} ${source.note[props.lang]}`
+        .toLocaleLowerCase()
+        .includes(search()),
+    ),
   );
   return (
-    <div className="library">
-      <h1>
-        {text(
-          l("Sources", "Zdroje"),
-          lang,
-        )}
-      </h1>
-      <p className="intro">
+    <div class="library">
+      <h1>{text(l("Sources", "Zdroje"), props.lang)}</h1>
+      <p class="intro">
         {text(
           l(
             "Books, papers and documentation behind these chapters.",
             "Knihy, studie a dokumentace, ze kterých kapitoly vycházejí.",
           ),
-          lang,
+          props.lang,
         )}
       </p>
-      <label className="library-search">
-        {text(l("Find a source", "Najdi zdroj"), lang)}
+      <label class="library-search">
+        {text(l("Find a source", "Najdi zdroj"), props.lang)}
         <input
           type="search"
-          maxLength={100}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          maxlength={100}
+          value={query()}
+          onInput={(e) => setQuery(e.currentTarget.value)}
           placeholder={text(
             l(
               "Try “tokens”, “RAG” or an author…",
               "Zkus „tokeny“, „RAG“ nebo autora…",
             ),
-            lang,
+            props.lang,
           )}
         />
       </label>
-      <p className="source-note">
+      <p class="source-note">
         {text(
           l(
             "Sources checked 11 October 2026.",
             "Zdroje ověřeny 11. října 2026.",
           ),
-          lang,
+          props.lang,
         )}
       </p>
-      <div className="source-list">
-        {visible.map((source, i) => (
+      <div class="source-list">
+        {visible().map((source, i) => (
           <a
-            className="source-row"
+            class="source-row"
             href={source.url}
-            key={source.id}
             target="_blank"
             rel="noreferrer"
           >
-            <span className={`source-index color-${i % 4}`}>
+            <span class={`source-index color-${i % 4}`}>
               <Icon name="sources" />
             </span>
             <span>
@@ -166,30 +169,31 @@ export function Library({ lang }: { lang: Lang }) {
               <small>
                 {source.author} · {year(source)}
               </small>
-              <p>{text(source.note, lang)}</p>
+              <p>{text(source.note, props.lang)}</p>
             </span>
             <Arrow />
           </a>
         ))}
       </div>
-      {!visible.length && (
+      {!visible().length && (
         <p>
-          {text(l("No matching sources.", "Žádné odpovídající zdroje."), lang)}
+          {text(
+            l("No matching sources.", "Žádné odpovídající zdroje."),
+            props.lang,
+          )}
         </p>
       )}
-      <section className="glossary">
-        <h2>{text(l("Glossary", "Slovníček"), lang)}</h2>
+      <section class="glossary">
+        <h2>{text(l("Glossary", "Slovníček"), props.lang)}</h2>
         {glossary.map(([term, definition]) => (
-          <details key={term}>
-            <summary>
-              {term}
-            </summary>
-            <p>{text(definition, lang)}</p>
+          <details>
+            <summary>{term}</summary>
+            <p>{text(definition, props.lang)}</p>
           </details>
         ))}
       </section>
       <p>
-        {text(l("Visual inspiration", "Vizuální inspirace"), lang)}:{" "}
+        {text(l("Visual inspiration", "Vizuální inspirace"), props.lang)}:{" "}
         <a
           href="https://www.awwwards.com/websites/animation/"
           target="_blank"
@@ -211,15 +215,16 @@ export function Library({ lang }: { lang: Lang }) {
   );
 }
 
-function GameFrame({ url, lang, motion }: { url: string; lang: Lang; motion: boolean }) {
-  const [ready, setReady] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const frame = useRef<HTMLIFrameElement>(null);
-  const initialUrl = useRef(url).current;
-  useLayoutEffect(() => {
+function GameFrame(props: { url: string; lang: Lang; motion: boolean }) {
+  const [ready, setReady] = createSignal(false);
+  const [failed, setFailed] = createSignal(false);
+  let frame!: HTMLIFrameElement;
+  // Keep the iframe alive when preferences change. The game receives updates by message.
+  const initialUrl = untrack(() => props.url);
+  onSettled(() => {
     const timeout = window.setTimeout(() => setFailed(true), 15000);
     const receive = (event: MessageEvent) => {
-      if (!isGameReady(event, frame.current?.contentWindow ?? null)) return;
+      if (!isGameReady(event, frame?.contentWindow ?? null)) return;
       setReady(true);
       setFailed(false);
       window.clearTimeout(timeout);
@@ -229,68 +234,81 @@ function GameFrame({ url, lang, motion }: { url: string; lang: Lang; motion: boo
       window.removeEventListener("message", receive);
       window.clearTimeout(timeout);
     };
-  }, []);
-  useEffect(() => {
-    if (!ready) return;
-    // Sandboxed documents have an opaque origin; only these public preferences cross it.
-    frame.current?.contentWindow?.postMessage({ type: "little-ai:preferences", lang, motion }, "*");
-  }, [ready, lang, motion]);
+  });
+  createEffect(
+    () => ready() && { lang: props.lang, motion: props.motion },
+    (prefs) => {
+      if (!prefs) return;
+      // Sandboxed documents have an opaque origin; only these public preferences cross it.
+      frame?.contentWindow?.postMessage(
+        { type: "little-ai:preferences", ...prefs },
+        "*",
+      );
+    },
+  );
   return (
     <>
-      {!ready && (
+      {!ready() && (
         <p role="status">
-          {text(failed
-            ? l("The factory has not started. Open the full game or reload.", "Továrna se nespustila. Otevři celou hru nebo obnov stránku.")
-            : l("Loading the factory…", "Načítám továrnu…"), lang)}
+          {text(
+            failed()
+              ? l(
+                  "The factory has not started. Open the full game or reload.",
+                  "Továrna se nespustila. Otevři celou hru nebo obnov stránku.",
+                )
+              : l("Loading the factory…", "Načítám továrnu…"),
+            props.lang,
+          )}
         </p>
       )}
       <iframe
-        ref={frame}
+        ref={(el) => {
+          frame = el;
+        }}
         src={initialUrl}
         title={text(
           l(
             "Little Clip Factory educational game",
             "Vzdělávací hra Little Clip Factory",
           ),
-          lang,
+          props.lang,
         )}
-        className="game-frame"
+        class="game-frame"
         sandbox="allow-scripts allow-popups"
       />
     </>
   );
 }
 
-export function GamePage({ lang, motion }: { lang: Lang; motion: boolean }) {
+export function GamePage(props: { lang: Lang; motion: boolean }) {
   const origin = import.meta.env.DEV
     ? "http://127.0.0.1:4174/"
     : "https://Majkey25.github.io/little-clip-factory/";
-  const fullUrl = `${origin}?lang=${lang}${motion ? "" : "&motion=off"}`;
-  const url = `${fullUrl}&embed=1`;
+  const fullUrl = () =>
+    `${origin}?lang=${props.lang}${props.motion ? "" : "&motion=off"}`;
+  const url = () => `${fullUrl()}&embed=1`;
   return (
-    <div className="game-page">
-      <div className="game-page-heading">
+    <div class="game-page">
+      <div class="game-page-heading">
         <div>
           <h1>Little Clip Factory</h1>
         </div>
-        <a
-          className="secondary"
-          href={fullUrl}
-          target="_blank"
-          rel="noreferrer"
-        >
-          {text(l("Open full game", "Otevři celou hru"), lang)}
+        <a class="secondary" href={fullUrl()} target="_blank" rel="noreferrer">
+          {text(l("Open full game", "Otevři celou hru"), props.lang)}
           <Arrow />
         </a>
       </div>
       <p role="note">
-        {text(l(
-          "Embedded progress is temporary. Open the full game to keep progress or continue an existing save.",
-          "Postup ve vložené hře se neukládá. Celou hru otevři pro ukládání postupu nebo pokračování v uložené hře.",
-        ), lang)}
+        {text(
+          l(
+            "Embedded progress is temporary. Open the full game to keep progress or continue an existing save.",
+            "Postup ve vložené hře se neukládá. Celou hru otevři pro ukládání postupu nebo pokračování v uložené hře.",
+          ),
+          props.lang,
+        )}
       </p>
-      <p className="game-credit">
-        {text(l("Inspired by", "Inspirováno hrou"), lang)}{" "}
+      <p class="game-credit">
+        {text(l("Inspired by", "Inspirováno hrou"), props.lang)}{" "}
         <a
           href="https://www.decisionproblem.com/paperclips/"
           target="_blank"
@@ -298,20 +316,14 @@ export function GamePage({ lang, motion }: { lang: Lang; motion: boolean }) {
         >
           Universal Paperclips
         </a>{" "}
-        {text(
-          l(
-            "by Frank Lantz.",
-            "od Franka Lantze.",
-          ),
-          lang,
-        )}
+        {text(l("by Frank Lantz.", "od Franka Lantze."), props.lang)}
       </p>
-      <GameFrame url={url} lang={lang} motion={motion} />
-      <div className="game-links">
+      <GameFrame url={url()} lang={props.lang} motion={props.motion} />
+      <div class="game-links">
         <a href="#/alignment">
           {text(
             l("Connect the game to alignment", "Propoj hru se souladem cílů"),
-            lang,
+            props.lang,
           )}
         </a>
         <a
@@ -319,7 +331,7 @@ export function GamePage({ lang, motion }: { lang: Lang; motion: boolean }) {
           target="_blank"
           rel="noreferrer"
         >
-          {text(l("Game source code", "Zdrojový kód hry"), lang)}
+          {text(l("Game source code", "Zdrojový kód hry"), props.lang)}
         </a>
       </div>
     </div>
