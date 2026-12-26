@@ -4,46 +4,40 @@ export type TokenBytes = {
   get(id: number): Uint8Array | undefined;
 };
 
+// Keep common tokens across edits without retaining a byte array for the whole vocabulary.
+const MAX_CACHED_TOKENS = 4096;
+
+// Index where each Base64 token starts, then decode only the requested IDs.
 export function tokenBytes(ranks: TiktokenBPE): TokenBytes {
-  const lines = ranks.bpe_ranks.split("\n").filter(Boolean);
-  let maxId = -1;
-  let byteCount = 0;
-  for (const line of lines) {
-    const [, start, ...tokens] = line.split(" ");
-    maxId = Math.max(maxId, Number(start) + tokens.length - 1);
-    for (const token of tokens) {
-      byteCount +=
-        Math.floor((token.length * 3) / 4) -
-        (token.endsWith("==") ? 2 : token.endsWith("=") ? 1 : 0);
+  const text = ranks.bpe_ranks;
+  const starts: number[] = [];
+  const decoded = new Map<number, Uint8Array>();
+  let lineStart = 0;
+  for (const line of text.split("\n")) {
+    const rank = line.indexOf(" ") + 1;
+    let space = line.indexOf(" ", rank);
+    let id = Number(line.slice(rank, space));
+    while (space !== -1) {
+      starts[id++] = lineStart + space + 1;
+      space = line.indexOf(" ", space + 1);
     }
-  }
-  const data = new Uint8Array(byteCount);
-  const bounds = new Uint32Array((maxId + 1) * 2).fill(0xffffffff);
-  let position = 0;
-  for (const line of lines) {
-    const [, start, ...tokens] = line.split(" ");
-    for (let i = 0; i < tokens.length; i++) {
-      const index = (Number(start) + i) * 2;
-      const decoded = atob(tokens[i]);
-      bounds[index] = position;
-      for (let j = 0; j < decoded.length; j++) {
-        data[position++] = decoded.charCodeAt(j);
-      }
-      bounds[index + 1] = position;
-    }
+    lineStart += line.length + 1;
   }
   return {
     get(id: number) {
-      const index = id * 2;
-      if (
-        !Number.isInteger(id) ||
-        id < 0 ||
-        index >= bounds.length ||
-        bounds[index] === 0xffffffff
-      ) {
-        return undefined;
+      const cached = decoded.get(id);
+      if (cached) return cached;
+      const start = starts[id];
+      if (start === undefined) return undefined;
+      let end = start;
+      while (end < text.length && text[end] !== " " && text[end] !== "\n") {
+        end++;
       }
-      return data.subarray(bounds[index], bounds[index + 1]);
+      const binary = atob(text.slice(start, end));
+      const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+      if (decoded.size >= MAX_CACHED_TOKENS) decoded.clear();
+      decoded.set(id, bytes);
+      return bytes;
     },
   };
 }

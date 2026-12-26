@@ -22,6 +22,8 @@ type LoadedEncoding = {
   bytes?: TokenBytes;
 };
 const cache = new Map<Encoding, Promise<LoadedEncoding>>();
+// Drop the labels when their token bytes leave the bounded cache.
+const labels = new WeakMap<Uint8Array, { piece: string; hex: string }>();
 
 async function load(encoding: Encoding): Promise<LoadedEncoding> {
   const cached = cache.get(encoding);
@@ -54,18 +56,29 @@ export async function tokenize(message: TokenRequest): Promise<TokenResponse> {
     if (!details || !ids.length) {
       return { request, ids, pieces: [], bytes: [] };
     }
-    const bytes = (loaded.bytes ??= tokenBytes(loaded.ranks));
+    const table = (loaded.bytes ??= tokenBytes(loaded.ranks));
     const decoder = new TextDecoder("utf-8", { ignoreBOM: true });
-    return {
-      request,
-      ids,
-      pieces: ids.map((id) => decoder.decode(bytes.get(id))),
-      bytes: ids.map((id) =>
-        [...(bytes.get(id) ?? [])]
-          .map((byte) => byte.toString(16).padStart(2, "0"))
-          .join(" "),
-      ),
-    };
+    const pieces: string[] = [];
+    const bytes: string[] = [];
+    for (const id of ids) {
+      const token = table.get(id);
+      if (!token) {
+        pieces.push("");
+        bytes.push("");
+        continue;
+      }
+      let label = labels.get(token);
+      if (!label) {
+        label = {
+          piece: decoder.decode(token),
+          hex: [...token].map((v) => v.toString(16).padStart(2, "0")).join(" "),
+        };
+        labels.set(token, label);
+      }
+      pieces.push(label.piece);
+      bytes.push(label.hex);
+    }
+    return { request, ids, pieces, bytes };
   } catch (error) {
     return {
       request,
